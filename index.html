@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Model Governance Console — LeçonBank</title>
+<style>
+:root {
+  --bg: #0d1117; --bg2: #161b22; --bg3: #21262d;
+  --border: #30363d; --t1: #e6edf3; --t2: #8b949e;
+  --blue: #2f81f7; --green: #3fb950; --yellow: #d29922;
+  --red: #f85149; --orange: #e3b341; --purple: #a371f7;
+  --mono: 'Courier New', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--t1);font-size:14px;min-height:100vh}
+
+/* HEADER */
+.hdr{background:var(--bg2);border-bottom:1px solid var(--border);padding:10px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:99}
+.hdr-logo{display:flex;align-items:center;gap:10px}
+.logo-box{width:32px;height:32px;background:var(--blue);border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
+.hdr-title{font-size:15px;font-weight:600}
+.hdr-sub{font-size:10px;color:var(--t2)}
+.hdr-mid{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--green)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.hdr-user{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:5px 12px;font-size:12px}
+.avatar{width:24px;height:24px;border-radius:50%;background:var(--purple);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+
+/* NAV */
+.nav{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 24px;display:flex;overflow-x:auto}
+.nav-tab{padding:11px 16px;cursor:pointer;border-bottom:2px solid transparent;color:var(--t2);font-size:13px;white-space:nowrap;transition:all .15s;user-select:none}
+.nav-tab:hover{color:var(--t1)}
+.nav-tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+
+/* MAIN */
+.main{padding:24px;max-width:1400px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin-bottom:22px}
+.kpi{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:14px}
+.kpi-lbl{font-size:10px;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.kpi-val{font-size:26px;font-weight:700;line-height:1}
+.kpi-sub{font-size:10px;color:var(--t2);margin-top:4px}
+
+/* SECTION HDR */
+.sh{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;gap:8px}
+.sh-title{font-size:15px;font-weight:600}
+.sh-desc{font-size:11px;color:var(--t2);margin-top:2px}
+
+/* TABLE */
+.tw{background:var(--bg3);border:1px solid var(--border);border-radius:8px;overflow:auto;margin-bottom:22px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--bg2);padding:9px 14px;text-align:left;font-size:10px;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+
+/* BADGES */
+.b{display:inline-flex;align-items:center;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:500;white-space:nowrap}
+.b-cr{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.3)}
+.b-hi{background:rgba(227,179,65,.15);color:var(--orange);border:1px solid rgba(227,179,65,.3)}
+.b-me{background:rgba(210,153,34,.15);color:var(--yellow);border:1px solid rgba(210,153,34,.3)}
+.b-lo{background:rgba(63,185,80,.15);color:var(--green);border:1px solid rgba(63,185,80,.3)}
+.b-ok{background:rgba(63,185,80,.15);color:var(--green);border:1px solid rgba(63,185,80,.3)}
+.b-sus{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.3)}
+.b-rev{background:rgba(47,129,247,.15);color:var(--blue);border:1px solid rgba(47,129,247,.3)}
+.b-pend{background:rgba(163,113,247,.15);color:var(--purple);border:1px solid rgba(163,113,247,.3)}
+.b-rej{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.3)}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 14px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all .15s}
+.btn-p{background:var(--blue);color:#fff}.btn-p:hover{background:#388bfd}
+.btn-d{background:var(--red);color:#fff}.btn-d:hover{background:#ff7b72}
+.btn-g{background:transparent;color:var(--t2);border:1px solid var(--border)}.btn-g:hover{color:var(--t1)}
+.btn-s{background:var(--green);color:#0d1117}.btn-s:hover{background:#46c25b}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* THREE LINES */
+.tl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+.lc{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:14px}
+.lc-hdr{display:flex;align-items:center;gap:10px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.ln{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
+.ln1{background:rgba(47,129,247,.2);color:var(--blue)}
+.ln2{background:rgba(163,113,247,.2);color:var(--purple)}
+.ln3{background:rgba(63,185,80,.2);color:var(--green)}
+.so-row{display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(48,54,61,.5);font-size:11px}
+.so-row:last-child{border-bottom:none}
+
+/* CHARTS */
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px}
+.cc{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:14px}
+.ct{font-size:13px;font-weight:600;margin-bottom:3px}
+.cm{font-size:10px;color:var(--t2);margin-bottom:10px}
+svg.ch{width:100%;height:110px}
+
+/* KILL SWITCH */
+.ks-warn{background:rgba(248,81,73,.08);border:1px solid rgba(248,81,73,.3);border-radius:8px;padding:14px;margin-bottom:22px;display:flex;align-items:flex-start;gap:12px}
+.ks-all{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;background:rgba(248,81,73,.1);border:2px solid var(--red);border-radius:8px;color:var(--red);font-weight:700;cursor:pointer;font-size:14px;transition:all .2s;margin-top:22px;letter-spacing:.4px}
+.ks-all:hover{background:rgba(248,81,73,.2)}
+.kbtn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;background:var(--red);border:none;border-radius:6px;color:#fff;font-weight:600;cursor:pointer;font-size:12px;transition:all .15s}
+.kbtn:hover{background:#ff7b72}
+.kbtn:disabled{background:#444;cursor:not-allowed;opacity:.5}
+
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1000;align-items:center;justify-content:center}
+.modal-bg.on{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:24px;width:440px;max-width:92vw}
+.m-hdr{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.m-title{font-size:15px;font-weight:600}
+.m-body{font-size:13px;color:var(--t2);line-height:1.6;margin-bottom:14px}
+.m-input{width:100%;padding:8px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--t1);font-size:13px;font-family:var(--mono);margin-bottom:14px;outline:none}
+.m-input:focus{border-color:var(--red)}
+.m-foot{display:flex;gap:8px;justify-content:flex-end}
+
+/* DICT */
+.dsearch{width:100%;max-width:300px;padding:7px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--t1);font-size:13px;outline:none;margin-bottom:14px}
+.dsearch:focus{border-color:var(--blue)}
+
+/* MISC */
+.pbar{height:3px;background:var(--border);border-radius:2px;overflow:hidden;margin-top:3px}
+.pfill{height:100%;border-radius:2px}
+.mono{font-family:var(--mono);font-size:11px;color:var(--t2)}
+.hash{font-family:var(--mono);font-size:10px;color:var(--t2);background:var(--bg2);padding:2px 6px;border-radius:4px}
+.sel{background:var(--bg3);border:1px solid var(--border);color:var(--t1);padding:6px 12px;border-radius:6px;font-size:13px;outline:none;cursor:pointer}
+.flash{animation:fl 1.5s ease-out}
+@keyframes fl{0%{background:rgba(47,129,247,.2)}100%{background:transparent}}
+.mt{margin-top:22px}
+@media(max-width:768px){.tl-grid{grid-template-columns:1fr}.cg{grid-template-columns:1fr}.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-logo">
+    <div class="logo-box">MG</div>
+    <div>
+      <div class="hdr-title">Model Governance Console</div>
+      <div class="hdr-sub">LeçonBank Financial Intelligence · v2.4.1 · Simulated Data</div>
+    </div>
+  </div>
+  <div class="hdr-mid"><div class="dot"></div>All Systems Operational</div>
+  <div class="hdr-user">
+    <div class="avatar">SR</div>
+    <div>
+      <div style="font-weight:500">S. Rodriguez</div>
+      <div style="color:var(--t2);font-size:10px">Chief Risk Officer</div>
+    </div>
+  </div>
+</header>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-tab active" data-tab="inventory">⊞ Model Inventory</div>
+  <div class="nav-tab" data-tab="signoff">✓ Three-Lines Sign-Off</div>
+  <div class="nav-tab" data-tab="monitoring">▲ Monitoring</div>
+  <div class="nav-tab" data-tab="audit">☰ Audit Trail</div>
+  <div class="nav-tab" data-tab="killswitch">⚠ Kill Switch</div>
+  <div class="nav-tab" data-tab="dictionary">ℹ Concept Dictionary</div>
+</nav>
+
+<main class="main">
+
+<!-- ===== INVENTORY ===== -->
+<div class="tab active" id="tab-inventory">
+  <div class="sh">
+    <div>
+      <div class="sh-title">Model Inventory</div>
+      <div class="sh-desc">Enterprise-wide model registry — SR 11-7 §2.1 &amp; OCC 2011-12</div>
+    </div>
+    <button class="btn btn-p btn-sm" onclick="toast('📥 Exported model-inventory-2026-06-22.csv')">↓ Export CSV</button>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-lbl">Total Models</div><div class="kpi-val" style="color:var(--blue)">8</div><div class="kpi-sub">↑ 2 added this quarter</div></div>
+    <div class="kpi"><div class="kpi-lbl">Active</div><div class="kpi-val" style="color:var(--green)">6</div><div class="kpi-sub">In production</div></div>
+    <div class="kpi"><div class="kpi-lbl">Under Review</div><div class="kpi-val" style="color:var(--blue)">1</div><div class="kpi-sub">Pending validation</div></div>
+    <div class="kpi"><div class="kpi-lbl">Suspended</div><div class="kpi-val" style="color:var(--red)" id="kpi-sus">1</div><div class="kpi-sub">Kill switch active</div></div>
+    <div class="kpi"><div class="kpi-lbl">Critical Risk</div><div class="kpi-val" style="color:var(--red)">3</div><div class="kpi-sub">Quarterly review req.</div></div>
+    <div class="kpi"><div class="kpi-lbl">Overdue Review</div><div class="kpi-val" style="color:var(--yellow)">1</div><div class="kpi-sub">Past scheduled date</div></div>
+  </div>
+  <div class="tw">
+    <table>
+      <thead><tr>
+        <th>Model ID</th><th>Name</th><th>Type</th><th>Business Unit</th>
+        <th>Risk Tier</th><th>Status</th><th>Owner</th>
+        <th>Last Validated</th><th>Next Review</th><th>PSI</th>
+      </tr></thead>
+      <tbody id="inv-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===== SIGN-OFF ===== -->
+<div class="tab" id="tab-signoff">
+  <div class="sh">
+    <div>
+      <div class="sh-title">Three-Lines Sign-Off</div>
+      <div class="sh-desc">Independent approval per Three Lines of Defense — SR 11-7 §3.4</div>
+    </div>
+  </div>
+  <div class="tl-grid">
+    <div class="lc">
+      <div class="lc-hdr"><div class="ln ln1">1</div><div><div style="font-weight:600">First Line</div><div style="font-size:10px;color:var(--t2)">Business Units &amp; Model Owners</div></div></div>
+      <div id="l1"></div>
+    </div>
+    <div class="lc">
+      <div class="lc-hdr"><div class="ln ln2">2</div><div><div style="font-weight:600">Second Line</div><div style="font-size:10px;color:var(--t2)">Model Risk Management</div></div></div>
+      <div id="l2"></div>
+    </div>
+    <div class="lc">
+      <div class="lc-hdr"><div class="ln ln3">3</div><div><div style="font-weight:600">Third Line</div><div style="font-size:10px;color:var(--t2)">Internal Audit</div></div></div>
+      <div id="l3"></div>
+    </div>
+  </div>
+  <div class="sh"><div class="sh-title" style="font-size:14px">Model-Level Sign-Off Matrix</div></div>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Model</th><th>Risk</th><th>Line 1</th><th>Line 2</th><th>Line 3</th><th>Overall</th><th>Actions</th></tr></thead>
+      <tbody id="so-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===== MONITORING ===== -->
+<div class="tab" id="tab-monitoring">
+  <div class="sh">
+    <div>
+      <div class="sh-title">Model Monitoring</div>
+      <div class="sh-desc">Performance surveillance &amp; drift detection — SR 11-7 §4.2</div>
+    </div>
+    <select class="sel" id="mon-sel" onchange="renderMon()">
+      <option value="0">Credit Scoring Model v3.2</option>
+      <option value="1">Fraud Detection Neural Net</option>
+      <option value="2">AML Transaction Monitor</option>
+      <option value="3">Market Risk VaR Model</option>
+    </select>
+  </div>
+  <div class="kpi-grid" id="mon-kpis"></div>
+  <div class="cg">
+    <div class="cc"><div class="ct">Gini Coefficient — 12-Month</div><div class="cm" id="cm1"></div><svg class="ch" id="svg-gini" viewBox="0 0 400 110" preserveAspectRatio="none"></svg></div>
+    <div class="cc"><div class="ct">PSI — Population Stability Index</div><div class="cm">PSI &gt; 0.25 triggers mandatory review</div><svg class="ch" id="svg-psi" viewBox="0 0 400 110" preserveAspectRatio="none"></svg></div>
+    <div class="cc"><div class="ct">Monthly Prediction Volume</div><div class="cm" id="cm3"></div><svg class="ch" id="svg-vol" viewBox="0 0 400 110" preserveAspectRatio="none"></svg></div>
+    <div class="cc"><div class="ct">Feature Drift Score</div><div class="cm">Wasserstein distance from training distribution</div><svg class="ch" id="svg-drift" viewBox="0 0 400 110" preserveAspectRatio="none"></svg></div>
+  </div>
+  <div class="sh"><div class="sh-title" style="font-size:14px">Active Alerts</div></div>
+  <div class="tw"><table><thead><tr><th>Severity</th><th>Model</th><th>Alert</th><th>Value</th><th>Threshold</th><th>Triggered</th><th>Status</th></tr></thead><tbody id="alert-body"></tbody></table></div>
+</div>
+
+<!-- ===== AUDIT TRAIL ===== -->
+<div class="tab" id="tab-audit">
+  <div class="sh">
+    <div>
+      <div class="sh-title">Audit Trail</div>
+      <div class="sh-desc">Immutable tamper-evident log — SOX §404, SR 11-7 §5.1</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <select class="sel" id="audit-fil" onchange="renderAudit()">
+        <option value="">All Events</option>
+        <option value="KILL_SWITCH">Kill Switch</option>
+        <option value="SIGN_OFF">Sign-Off</option>
+        <option value="DEPLOY">Deploy</option>
+        <option value="ALERT">Alert</option>
+        <option value="REVIEW">Review</option>
+        <option value="CONFIG">Config Change</option>
+      </select>
+      <button class="btn btn-g btn-sm" onclick="toast('📥 Exported audit-trail-2026-06-22.jsonl')">↓ Export</button>
+    </div>
+  </div>
+  <div class="tw"><table><thead><tr><th>Timestamp (UTC)</th><th>Event</th><th>Model</th><th>Actor</th><th>Details</th><th>Hash</th></tr></thead><tbody id="audit-body"></tbody></table></div>
+</div>
+
+<!-- ===== KILL SWITCH ===== -->
+<div class="tab" id="tab-killswitch">
+  <div class="ks-warn">
+    <div style="font-size:22px;flex-shrink:0">⚠</div>
+    <div>
+      <strong style="color:var(--red)">Emergency Model Suspension</strong>
+      <div style="font-size:12px;color:var(--t2);margin-top:4px">Kill switch actions are immediately logged to the immutable audit trail. Reinstatement requires dual-sign authorization. CRO, CCO, and affected business unit heads are auto-notified.</div>
+    </div>
+  </div>
+  <div class="tw"><table><thead><tr><th>Model</th><th>Risk</th><th>Status</th><th>Last Output</th><th>Downstream Dependencies</th><th>Action</th></tr></thead><tbody id="ks-body"></tbody></table></div>
+  <button class="ks-all" onclick="openKillAll()">⚠ EMERGENCY HALT — SUSPEND ALL MODELS</button>
+</div>
+
+<!-- ===== DICTIONARY ===== -->
+<div class="tab" id="tab-dictionary">
+  <div class="sh">
+    <div>
+      <div class="sh-title">Concept Dictionary</div>
+      <div class="sh-desc">Transparent definitions for every governance term used in this console</div>
+    </div>
+  </div>
+  <input class="dsearch" type="text" placeholder="Search terms, definitions, categories…" oninput="filterDict(this.value)">
+  <div class="tw"><table><thead><tr><th>Term</th><th>Definition</th><th>Category</th><th>Regulatory Reference</th></tr></thead><tbody id="dict-body"></tbody></table></div>
+</div>
+
+</main>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="m-hdr"><span style="font-size:20px">⚠</span><div class="m-title" id="m-title" style="color:var(--red)">Confirm Suspension</div></div>
+    <div class="m-body" id="m-body"></div>
+    <input class="m-input" id="m-input" type="text" placeholder="" oninput="checkConfirm()">
+    <div class="m-foot">
+      <button class="btn btn-g" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-d" id="m-ok" disabled onclick="executeKill()">Suspend</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" style="position:fixed;bottom:24px;right:24px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 16px;font-size:13px;z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none"></div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+
+const MODELS = [
+  { id:"MDL-001", name:"Credit Scoring Model v3.2",     type:"Gradient Boosting (XGBoost)", unit:"Retail Banking",       risk:"high",     status:"active",    owner:"J. Martinez", lv:"2025-11-15", nr:"2026-05-15", psi:.08, gini:.72, acc:.891, vol:128400, sus:false, deps:"Loan Origination, Credit Cards",       l1:"approved", l2:"approved", l3:"pending"  },
+  { id:"MDL-002", name:"Fraud Detection Neural Net",    type:"Deep Neural Network (LSTM)",  unit:"Transaction Security", risk:"critical", status:"active",    owner:"A. Chen",     lv:"2026-01-20", nr:"2026-04-20", psi:.19, gini:.84, acc:.962, vol:2840000,sus:false, deps:"Payment Processing, Card Auth",        l1:"approved", l2:"approved", l3:"approved" },
+  { id:"MDL-003", name:"AML Transaction Monitor",       type:"Rule-Based + ML Hybrid",      unit:"Compliance",           risk:"critical", status:"review",    owner:"R. Okonkwo",  lv:"2025-09-30", nr:"2026-01-30", psi:.27, gini:.65, acc:.834, vol:520000, sus:false, deps:"Wire Transfer, ACH, SWIFT",            l1:"approved", l2:"pending",  l3:"pending"  },
+  { id:"MDL-004", name:"Customer Churn Predictor",      type:"Logistic Regression",         unit:"Retail Banking",       risk:"medium",   status:"active",    owner:"L. Patel",    lv:"2025-12-01", nr:"2026-06-01", psi:.05, gini:.61, acc:.782, vol:45200,  sus:false, deps:"CRM, Marketing Automation",            l1:"approved", l2:"approved", l3:"approved" },
+  { id:"MDL-005", name:"Market Risk VaR Model",         type:"Monte Carlo Simulation",      unit:"Trading & Markets",    risk:"critical", status:"active",    owner:"D. Kim",      lv:"2026-02-10", nr:"2026-05-10", psi:.11, gini:.78, acc:.921, vol:8900,   sus:false, deps:"Risk Engine, Regulatory Reporting",    l1:"approved", l2:"approved", l3:"approved" },
+  { id:"MDL-006", name:"Loan Origination Scorecard",    type:"Logistic Scorecard",          unit:"Consumer Lending",     risk:"high",     status:"suspended", owner:"M. Thompson", lv:"2025-08-15", nr:"2025-11-15", psi:.34, gini:.54, acc:.741, vol:0,      sus:true,  deps:"Loan Servicing Platform",              l1:"approved", l2:"rejected", l3:"pending"  },
+  { id:"MDL-007", name:"Liquidity Stress Tester",       type:"Statistical Simulation",      unit:"Treasury",             risk:"high",     status:"active",    owner:"P. Nakamura", lv:"2025-10-30", nr:"2026-04-30", psi:.07, gini:.69, acc:.871, vol:1200,   sus:false, deps:"Balance Sheet, ALM System",            l1:"approved", l2:"approved", l3:"pending"  },
+  { id:"MDL-008", name:"Interest Rate Sensitivity",     type:"Factor Model",                unit:"Treasury",             risk:"medium",   status:"active",    owner:"E. Santos",   lv:"2026-01-05", nr:"2026-07-05", psi:.03, gini:.74, acc:.908, vol:340,    sus:false, deps:"ALM System",                           l1:"approved", l2:"approved", l3:"approved" }
+];
+
+const MDATA = [
+  { gini:[.71,.72,.73,.72,.71,.70,.71,.72,.72,.73,.72,.72], psi:[.04,.05,.04,.05,.06,.06,.07,.07,.08,.08,.08,.08], vol:[110,115,118,122,124,126,128,129,130,131,128,128], drift:[.01,.02,.02,.03,.03,.04,.04,.05,.05,.06,.06,.07] },
+  { gini:[.82,.83,.84,.84,.85,.84,.84,.83,.84,.84,.84,.84], psi:[.08,.09,.10,.11,.13,.14,.15,.16,.17,.18,.19,.19], vol:[2600,2680,2720,2750,2780,2800,2820,2830,2838,2840,2840,2840], drift:[.02,.03,.03,.04,.05,.05,.06,.07,.08,.09,.10,.11] },
+  { gini:[.68,.67,.66,.65,.65,.64,.65,.65,.65,.65,.65,.65], psi:[.10,.12,.14,.16,.18,.20,.22,.24,.25,.26,.27,.27], vol:[480,490,495,500,510,512,515,518,520,521,520,520], drift:[.05,.07,.09,.11,.14,.17,.19,.21,.23,.25,.26,.27] },
+  { gini:[.76,.77,.77,.78,.78,.79,.78,.78,.78,.78,.78,.78], psi:[.05,.06,.07,.07,.08,.09,.09,.10,.10,.11,.11,.11], vol:[7.8,8.0,8.2,8.4,8.5,8.6,8.7,8.8,8.9,8.9,8.9,8.9], drift:[.01,.01,.02,.02,.02,.03,.03,.03,.04,.04,.04,.04] }
+];
+
+const ALERTS = [
+  { sev:"critical", mid:"MDL-006", txt:"PSI Breach",                val:"0.34",    thr:"0.25",        ts:"2026-06-22 08:55", st:"active"       },
+  { sev:"high",     mid:"MDL-003", txt:"PSI Approaching Threshold", val:"0.27",    thr:"0.25",        ts:"2026-06-18 15:45", st:"active"       },
+  { sev:"high",     mid:"MDL-002", txt:"Feature Drift Elevated",    val:"0.11",    thr:"0.10",        ts:"2026-06-20 12:30", st:"acknowledged" },
+  { sev:"medium",   mid:"MDL-001", txt:"Volume Spike +12%",         val:"128,400", thr:"+10%/week",   ts:"2026-06-21 08:00", st:"acknowledged" },
+  { sev:"medium",   mid:"MDL-007", txt:"Gini Below Floor",          val:"0.69",    thr:"0.70",        ts:"2026-06-15 10:00", st:"resolved"     }
+];
+
+let AUDIT = [
+  { ts:"2026-06-22 09:14:33", ev:"KILL_SWITCH", mid:"MDL-006", actor:"S. Rodriguez (CRO)",   det:"Kill switch activated — PSI breach 0.34 > 0.25",             h:"a3f9b2c1" },
+  { ts:"2026-06-22 08:55:01", ev:"ALERT",       mid:"MDL-006", actor:"System",               det:"PSI threshold breached: 0.34 (limit 0.25)",                  h:"e7d14a88" },
+  { ts:"2026-06-22 08:30:00", ev:"SIGN_OFF",    mid:"MDL-005", actor:"Internal Audit",       det:"Line 3 approval granted — Q1 2026 annual review",            h:"2c8f5d30" },
+  { ts:"2026-06-21 16:45:12", ev:"REVIEW",      mid:"MDL-003", actor:"MRM Team",             det:"Annual validation initiated — model flagged PSI 0.27",       h:"9a1e3b77" },
+  { ts:"2026-06-21 14:22:08", ev:"DEPLOY",      mid:"MDL-008", actor:"E. Santos",            det:"v1.4.2 deployed to production — rate sensitivity fix",        h:"c5f2a041" },
+  { ts:"2026-06-21 11:05:55", ev:"SIGN_OFF",    mid:"MDL-008", actor:"A. Petrov (MRM)",      det:"Line 2 validation complete — minor findings",                h:"7b9d2e63" },
+  { ts:"2026-06-20 17:30:00", ev:"CONFIG",      mid:"MDL-002", actor:"A. Chen",              det:"Alert threshold updated: PSI from 0.20 to 0.19",             h:"f1c4b8a2" },
+  { ts:"2026-06-20 14:10:22", ev:"SIGN_OFF",    mid:"MDL-001", actor:"J. Martinez",          det:"Line 1 owner attestation — H1 2026",                         h:"3d8c7f55" },
+  { ts:"2026-06-19 09:00:00", ev:"REVIEW",      mid:"MDL-007", actor:"P. Nakamura",          det:"Quarterly self-assessment submitted",                         h:"88a2d14c" },
+  { ts:"2026-06-18 15:45:33", ev:"ALERT",       mid:"MDL-003", actor:"System",               det:"PSI approaching threshold: 0.27 > 0.25",                     h:"e4f9c311" },
+  { ts:"2026-06-17 10:20:00", ev:"DEPLOY",      mid:"MDL-001", actor:"DevOps Pipeline",      det:"Retrain cycle — 2026-Q1 data incorporated",                  h:"12b3f847" },
+  { ts:"2026-06-15 08:00:00", ev:"REVIEW",      mid:"MDL-004", actor:"L. Patel",             det:"Annual review completed late — overdue flag cleared",         h:"9c5a1d28" }
+];
+
+const DICT = [
+  { term:"Model Inventory",          def:"Complete enterprise register of all quantitative models, including purpose, owners, risk tier, and lifecycle status.",                                                                cat:"Governance",      ref:"SR 11-7 §2"              },
+  { term:"Three Lines of Defense",   def:"Governance framework dividing control into: (1) business/model owners, (2) risk management & validation, (3) internal audit.",                                                      cat:"Framework",      ref:"IIA Position Paper 2013" },
+  { term:"First Line of Defense",    def:"Business units and model developers who own and operate models. Responsible for development, documentation, and initial attestation.",                                               cat:"Framework",      ref:"SR 11-7 §3.1"            },
+  { term:"Second Line of Defense",   def:"Model Risk Management (MRM) and validation teams who independently assess model soundness, limitations, and performance.",                                                           cat:"Framework",      ref:"SR 11-7 §3.2"            },
+  { term:"Third Line of Defense",    def:"Internal audit function providing independent assurance that governance policies, controls, and validation processes operate effectively.",                                           cat:"Framework",      ref:"SR 11-7 §3.3"            },
+  { term:"Kill Switch",              def:"Emergency control to immediately suspend a model's predictions when risk thresholds are breached or integrity is compromised. Requires dual-sign reinstatement.",                    cat:"Control",        ref:"SR 11-7 §4.4"            },
+  { term:"Model Validation",         def:"Set of processes to evaluate conceptual soundness, data quality, methodology appropriateness, and ongoing performance of a model.",                                                  cat:"Process",        ref:"SR 11-7 §4"              },
+  { term:"PSI (Population Stability Index)", def:"Measures how much a variable's distribution has shifted between reference and current datasets. PSI < 0.10: stable; 0.10–0.25: monitor; > 0.25: review required.",        cat:"Metric",         ref:"Industry Standard"       },
+  { term:"Gini Coefficient",         def:"Discrimination metric for credit models, range 0–1. Higher values indicate better rank-ordering ability. Production floor typically ≥ 0.60.",                                       cat:"Metric",         ref:"Basel II"                },
+  { term:"Model Risk Tier",          def:"Risk classification (Low / Medium / High / Critical) based on materiality, complexity, and potential adverse impact. Drives review frequency and sign-off requirements.",            cat:"Classification", ref:"SR 11-7 §2.2"            },
+  { term:"Audit Trail",              def:"Immutable, tamper-evident chronological log of all governance actions. Required for SOX §404 compliance and regulatory examination.",                                                cat:"Compliance",     ref:"SOX §404, SR 11-7 §5"   },
+  { term:"Feature Drift",            def:"Change in statistical properties of input features relative to training data distribution, measured by Wasserstein distance or KL divergence.",                                      cat:"Metric",         ref:"NIST AI RMF"             },
+  { term:"Model Governance",         def:"Policies, processes, and controls ensuring models are developed, validated, approved, used, and retired in a sound and controlled manner.",                                          cat:"Framework",      ref:"SR 11-7, OCC 2011-12"   },
+  { term:"SR 11-7",                  def:"Federal Reserve and OCC supervisory guidance (2011) on sound practices for model risk management. Primary US regulatory standard for bank model governance.",                        cat:"Regulation",     ref:"Federal Reserve SR 11-7" },
+  { term:"Conceptual Soundness",     def:"Degree to which a model's theoretical basis, assumptions, and mathematical structure are appropriate and well-documented for its intended use.",                                     cat:"Validation",     ref:"SR 11-7 §4.1"            },
+  { term:"Model Owner",              def:"Business unit individual accountable for a model's proper use, performance monitoring, and documentation throughout its lifecycle.",                                                  cat:"Governance",     ref:"SR 11-7 §3.1"            },
+  { term:"Ongoing Monitoring",       def:"Continuous post-deployment surveillance of model inputs, outputs, and performance metrics to detect degradation, drift, or adverse changes.",                                        cat:"Process",        ref:"SR 11-7 §4.3"            },
+  { term:"Challenger Model",         def:"Alternative model developed alongside a production (champion) model to compare performance and validate continued deployment decisions.",                                             cat:"Process",        ref:"Industry Standard"       },
+  { term:"VaR (Value at Risk)",      def:"Statistical measure of maximum potential loss over a given period at a given confidence level. Widely used in market risk management.",                                              cat:"Metric",         ref:"Basel III, FRTB"         },
+  { term:"Revalidation",             def:"Periodic or event-driven re-examination of a model's performance and assumptions, triggered by material changes or performance threshold breaches.",                                  cat:"Process",        ref:"SR 11-7 §4.2"            },
+  { term:"OCC 2011-12",              def:"OCC guidance aligned with SR 11-7 covering sound practices for model risk management at national banks and federal savings associations.",                                           cat:"Regulation",     ref:"OCC Bulletin 2011-12"   },
+  { term:"NIST AI RMF",              def:"NIST AI Risk Management Framework (2023) — voluntary guidance for managing risks in AI/ML systems across govern, map, measure, and manage functions.",                               cat:"Regulation",     ref:"NIST AI RMF 1.0 (2023)" }
+];
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+
+const riskB = r => `<span class="b b-${r==='critical'?'cr':r==='high'?'hi':r==='medium'?'me':'lo'}">${r.charAt(0).toUpperCase()+r.slice(1)}</span>`;
+const stB = s => { const m={active:'b-ok',suspended:'b-sus',review:'b-rev',pending:'b-pend'}; const l={active:'Active',suspended:'Suspended',review:'Under Review',pending:'Pending'}; return `<span class="b ${m[s]||'b-pend'}">${l[s]||s}</span>`; };
+const soB = s => { const m={approved:'b-ok',pending:'b-pend',rejected:'b-rej'}; const l={approved:'✓ Approved',pending:'⏳ Pending',rejected:'✗ Rejected'}; return `<span class="b ${m[s]||'b-pend'}">${l[s]||s}</span>`; };
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.opacity = '1';
+  setTimeout(() => t.style.opacity = '0', 2800);
+}
+
+function addAudit(ev, mid, actor, det) {
+  const h = Math.random().toString(16).slice(2,10);
+  AUDIT.unshift({ ts:"2026-06-22 09:20:00", ev, mid, actor, det, h });
+  renderAudit();
+  const r = document.querySelector('#audit-body tr');
+  if (r) r.classList.add('flash');
+}
+
+// ─── INVENTORY ───────────────────────────────────────────────────────────────
+
+function renderInv() {
+  document.getElementById('inv-body').innerHTML = MODELS.map(m => {
+    const pc = m.psi>.25?'var(--red)':m.psi>.15?'var(--yellow)':'var(--green)';
+    const od = new Date(m.nr) < new Date('2026-06-22');
+    return `<tr>
+      <td class="mono">${m.id}</td>
+      <td style="font-weight:500">${m.name}</td>
+      <td style="color:var(--t2);font-size:12px">${m.type}</td>
+      <td style="color:var(--t2)">${m.unit}</td>
+      <td>${riskB(m.risk)}</td>
+      <td>${stB(m.status)}</td>
+      <td>${m.owner}</td>
+      <td style="font-size:12px;color:var(--t2)">${m.lv}</td>
+      <td style="font-size:12px;${od?'color:var(--red);font-weight:600':'color:var(--t2)'}">${m.nr}${od?' ⚠':''}</td>
+      <td>
+        <span style="font-weight:600;color:${pc}">${m.psi.toFixed(2)}</span>
+        <div class="pbar" style="width:72px"><div class="pfill" style="width:${Math.min(m.psi/.35*100,100)}%;background:${pc}"></div></div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── SIGN-OFF ─────────────────────────────────────────────────────────────────
+
+function renderSignOff() {
+  ['l1','l2','l3'].forEach((id,i) => {
+    const key = `l${i+1}`;
+    const cnt = {approved:0,pending:0,rejected:0};
+    MODELS.forEach(m => cnt[m[key]]++);
+    const color = ['var(--blue)','var(--purple)','var(--green)'][i];
+    const notApproved = MODELS.filter(m => m[key] !== 'approved');
+    document.getElementById(id).innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px">
+        ${[['approved',cnt.approved,'var(--green)'],['pending',cnt.pending,'var(--purple)'],['rejected',cnt.rejected,'var(--red)']].map(([l,v,c])=>`
+        <div style="text-align:center;padding:6px;background:rgba(255,255,255,.04);border-radius:6px">
+          <div style="font-size:18px;font-weight:700;color:${c}">${v}</div>
+          <div style="font-size:9px;color:var(--t2);text-transform:uppercase">${l}</div>
+        </div>`).join('')}
+      </div>
+      ${notApproved.length ? notApproved.map(m=>`<div class="so-row"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m.id}: ${m.name.substring(0,26)}…</span>${soB(m[key])}</div>`).join('') : `<div style="font-size:11px;color:var(--green);text-align:center;padding:6px">All models approved ✓</div>`}
+    `;
+  });
+
+  document.getElementById('so-body').innerHTML = MODELS.map((m,i) => {
+    const ov = m.l1==='approved'&&m.l2==='approved'&&m.l3==='approved'?'approved':
+               m.l1==='rejected'||m.l2==='rejected'||m.l3==='rejected'?'rejected':'pending';
+    return `<tr>
+      <td style="font-weight:500">${m.name}</td>
+      <td>${riskB(m.risk)}</td>
+      <td>${soB(m.l1)}</td>
+      <td>${soB(m.l2)}</td>
+      <td>${soB(m.l3)}</td>
+      <td>${soB(ov)}</td>
+      <td style="display:flex;gap:6px;flex-wrap:wrap">
+        ${m.l2==='pending'?`<button class="btn btn-s btn-sm" onclick="approve(${i},2)">L2 Approve</button>`:''}
+        ${m.l3==='pending'?`<button class="btn btn-p btn-sm" onclick="approve(${i},3)">L3 Approve</button>`:''}
+        ${ov==='approved'?`<span style="color:var(--green);font-size:11px">Fully approved</span>`:''}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function approve(i, ln) {
+  MODELS[i][`l${ln}`] = 'approved';
+  addAudit('SIGN_OFF', MODELS[i].id, 'S. Rodriguez (CRO)', `Line ${ln} approval granted`);
+  renderSignOff();
+  toast(`✓ Line ${ln} approval recorded for ${MODELS[i].name}`);
+}
+
+// ─── MONITORING CHARTS ───────────────────────────────────────────────────────
+
+const MONTHS = ['Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr','May','Jun'];
+
+function line(id, data, yMin, yMax, color, thr=[]) {
+  const svg = document.getElementById(id); if(!svg) return;
+  const W=400,H=90,PL=2,PR=2,PT=8,PB=18;
+  const w=W-PL-PR, h=H-PT-PB, n=data.length;
+  const xS = i => PL+(i/(n-1))*w;
+  const yS = v => PT+h-((v-yMin)/(yMax-yMin))*h;
+  let html = `<defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${color}" stop-opacity=".25"/><stop offset="100%" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>`;
+  thr.forEach(t => { const ty=yS(t.v); html+=`<line x1="${PL}" y1="${ty}" x2="${W-PR}" y2="${ty}" stroke="${t.c}" stroke-width="1" stroke-dasharray="4,3" opacity=".7"/>`; });
+  const area = data.map((v,i)=>`${xS(i)},${yS(v)}`).join(' ');
+  html += `<polygon points="${area} ${xS(n-1)},${PT+h} ${PL},${PT+h}" fill="url(#g${id})"/>`;
+  html += `<polyline points="${data.map((v,i)=>`${xS(i)},${yS(v)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>`;
+  data.forEach((v,i) => { html+=`<circle cx="${xS(i)}" cy="${yS(v)}" r="2.5" fill="${color}" opacity=".9"/>`; });
+  MONTHS.forEach((l,i) => { if(i%3===0||i===n-1) html+=`<text x="${xS(i)}" y="${H-1}" text-anchor="middle" fill="#8b949e" font-size="9">${l}</text>`; });
+  svg.innerHTML = html;
+}
+
+function bars(id, data, color) {
+  const svg = document.getElementById(id); if(!svg) return;
+  const W=400,H=90,PT=8,PB=18,n=data.length,h=H-PT-PB;
+  const maxV = Math.max(...data), bw = (W/n)*.65;
+  let html = '';
+  data.forEach((v,i) => {
+    const x=(i/n)*W+(W/n-bw)/2, bh=(v/maxV)*h;
+    html+=`<rect x="${x}" y="${PT+h-bh}" width="${bw}" height="${bh}" fill="${color}" rx="2" opacity=".7"/>`;
+    if(i%3===0||i===n-1) html+=`<text x="${x+bw/2}" y="${H-1}" text-anchor="middle" fill="#8b949e" font-size="9">${MONTHS[i]}</text>`;
+  });
+  svg.innerHTML = html;
+}
+
+function renderMon() {
+  const idx = parseInt(document.getElementById('mon-sel').value);
+  const m = MODELS[idx], d = MDATA[idx];
+  const pc = m.psi<.10?'var(--green)':m.psi<.25?'var(--yellow)':'var(--red)';
+
+  document.getElementById('mon-kpis').innerHTML = `
+    <div class="kpi"><div class="kpi-lbl">Current Gini</div><div class="kpi-val" style="color:${m.gini>=.70?'var(--green)':'var(--red)'}">${m.gini.toFixed(3)}</div><div class="kpi-sub">Floor: 0.60</div></div>
+    <div class="kpi"><div class="kpi-lbl">Current PSI</div><div class="kpi-val" style="color:${pc}">${m.psi.toFixed(3)}</div><div class="kpi-sub">Limit: 0.25</div></div>
+    <div class="kpi"><div class="kpi-lbl">Accuracy</div><div class="kpi-val" style="color:var(--blue)">${(m.acc*100).toFixed(1)}%</div><div class="kpi-sub">Floor: 75%</div></div>
+    <div class="kpi"><div class="kpi-lbl">Monthly Volume</div><div class="kpi-val">${m.vol>=1e6?(m.vol/1e6).toFixed(1)+'M':m.vol.toLocaleString()}</div><div class="kpi-sub">Predictions/month</div></div>
+  `;
+  document.getElementById('cm1').textContent = `Current: ${m.gini.toFixed(3)} | Floor: 0.60`;
+  document.getElementById('cm3').textContent = `Current: ${m.vol>=1e6?(m.vol/1e6).toFixed(1)+'M':m.vol.toLocaleString()} predictions/month`;
+
+  line('svg-gini',  d.gini,  .50, 1.0,  'var(--blue)',   [{v:.60,c:'var(--red)'}]);
+  line('svg-psi',   d.psi,   0,   .40,  'var(--purple)', [{v:.25,c:'var(--red)'}]);
+  bars('svg-vol',   d.vol,   'var(--blue)');
+  line('svg-drift', d.drift, 0,   .35,  'var(--yellow)', [{v:.10,c:'var(--red)'}]);
+
+  const sc={critical:'b-cr',high:'b-hi',medium:'b-me'}, stc={active:'var(--red)',acknowledged:'var(--yellow)',resolved:'var(--green)'};
+  document.getElementById('alert-body').innerHTML = ALERTS.map(a=>`<tr style="border-left:3px solid ${stc[a.st]}">
+    <td><span class="b ${sc[a.sev]}">${a.sev.toUpperCase()}</span></td>
+    <td class="mono">${a.mid}</td>
+    <td>${a.txt}</td>
+    <td style="font-weight:600;color:${a.sev==='critical'?'var(--red)':'var(--t1)'}">${a.val}</td>
+    <td style="color:var(--t2)">${a.thr}</td>
+    <td style="font-size:12px;color:var(--t2)">${a.ts}</td>
+    <td style="color:${stc[a.st]};font-weight:500;text-transform:capitalize">${a.st}</td>
+  </tr>`).join('');
+}
+
+// ─── AUDIT ───────────────────────────────────────────────────────────────────
+
+function renderAudit() {
+  const f = document.getElementById('audit-fil').value;
+  const rows = f ? AUDIT.filter(e=>e.ev===f) : AUDIT;
+  const ec = {KILL_SWITCH:'var(--red)',ALERT:'var(--yellow)',SIGN_OFF:'var(--green)',DEPLOY:'var(--blue)',REVIEW:'var(--purple)',CONFIG:'var(--t2)'};
+  document.getElementById('audit-body').innerHTML = rows.map(e=>`<tr>
+    <td class="mono">${e.ts}</td>
+    <td><span style="color:${ec[e.ev]||'var(--t1)'};font-weight:600;font-size:12px">${e.ev.replace(/_/g,' ')}</span></td>
+    <td class="mono">${e.mid}</td>
+    <td>${e.actor}</td>
+    <td style="color:var(--t2);font-size:12px">${e.det}</td>
+    <td><span class="hash">${e.h}</span></td>
+  </tr>`).join('');
+}
+
+// ─── KILL SWITCH ─────────────────────────────────────────────────────────────
+
+let _killIdx = null, _killAll = false;
+
+function renderKS() {
+  document.getElementById('ks-body').innerHTML = MODELS.map((m,i)=>`<tr>
+    <td style="font-weight:500">${m.name}<br><span class="mono">${m.id}</span></td>
+    <td>${riskB(m.risk)}</td>
+    <td>${stB(m.status)}</td>
+    <td style="font-size:12px;color:var(--t2)">${m.sus?'—':'09:14:00'}</td>
+    <td style="font-size:12px;color:var(--t2);max-width:170px">${m.deps}</td>
+    <td>${m.sus?`<span style="color:var(--red);font-size:12px;font-weight:600">SUSPENDED ✗</span>`:`<button class="kbtn" onclick="openKill(${i})">⚠ Suspend</button>`}</td>
+  </tr>`).join('');
+  document.getElementById('kpi-sus').textContent = MODELS.filter(m=>m.sus).length;
+}
+
+function openKill(i) {
+  _killIdx = i; _killAll = false;
+  const m = MODELS[i];
+  document.getElementById('m-title').textContent = `Suspend: ${m.name}`;
+  document.getElementById('m-body').innerHTML = `This immediately halts all predictions from <strong>${m.name}</strong> (${m.id}). Downstream systems (<em>${m.deps}</em>) will be notified.<br><br>Type <strong style="color:var(--red)">CONFIRM</strong> to proceed.`;
+  document.getElementById('m-input').placeholder = 'Type CONFIRM to proceed…';
+  document.getElementById('m-ok').textContent = 'Suspend Model';
+  document.getElementById('m-input').value = '';
+  document.getElementById('m-ok').disabled = true;
+  document.getElementById('modal').classList.add('on');
+}
+
+function openKillAll() {
+  _killIdx = null; _killAll = true;
+  const active = MODELS.filter(m=>!m.sus).length;
+  document.getElementById('m-title').textContent = 'EMERGENCY HALT — ALL MODELS';
+  document.getElementById('m-body').innerHTML = `<strong style="color:var(--red)">⚠ CRITICAL ACTION</strong><br><br>This suspends all <strong>${active} active models</strong> across all business units. CRO, CCO, and all business unit heads will be instantly notified.<br><br>Type <strong style="color:var(--red)">EMERGENCY HALT</strong> to proceed.`;
+  document.getElementById('m-input').placeholder = 'Type EMERGENCY HALT to proceed…';
+  document.getElementById('m-ok').textContent = 'Halt All Models';
+  document.getElementById('m-input').value = '';
+  document.getElementById('m-ok').disabled = true;
+  document.getElementById('modal').classList.add('on');
+}
+
+function checkConfirm() {
+  const val = document.getElementById('m-input').value;
+  const req = _killAll ? 'EMERGENCY HALT' : 'CONFIRM';
+  document.getElementById('m-ok').disabled = val !== req;
+}
+
+function executeKill() {
+  if (_killAll) {
+    MODELS.forEach((m,i) => { if(!m.sus){ m.sus=true; m.status='suspended'; addAudit('KILL_SWITCH',m.id,'S. Rodriguez (CRO)','Emergency halt — all models suspended'); }});
+  } else {
+    const m = MODELS[_killIdx];
+    m.sus = true; m.status = 'suspended';
+    addAudit('KILL_SWITCH', m.id, 'S. Rodriguez (CRO)', 'Kill switch activated — manual suspension');
+  }
+  closeModal();
+  renderKS(); renderInv();
+  toast('⚠ Kill switch executed — audit trail updated');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('on');
+  _killIdx = null; _killAll = false;
+}
+
+// ─── DICT ────────────────────────────────────────────────────────────────────
+
+const catColor = {Governance:'var(--blue)',Framework:'var(--purple)',Control:'var(--red)',Process:'var(--green)',Metric:'var(--yellow)',Classification:'var(--orange)',Compliance:'var(--blue)',Validation:'var(--purple)',Regulation:'var(--orange)'};
+
+function renderDict(q='') {
+  const ql = q.toLowerCase();
+  const rows = q ? DICT.filter(d=>d.term.toLowerCase().includes(ql)||d.def.toLowerCase().includes(ql)||d.cat.toLowerCase().includes(ql)) : DICT;
+  document.getElementById('dict-body').innerHTML = rows.map(d=>`<tr>
+    <td style="font-weight:600;white-space:nowrap;color:var(--t1)">${d.term}</td>
+    <td style="color:var(--t2);line-height:1.55">${d.def}</td>
+    <td><span class="b" style="background:rgba(47,129,247,.1);color:${catColor[d.cat]||'var(--blue)'};border:1px solid rgba(47,129,247,.2)">${d.cat}</span></td>
+    <td style="font-size:11px;color:var(--t2);white-space:nowrap">${d.ref}</td>
+  </tr>`).join('');
+}
+
+function filterDict(v) { renderDict(v); }
+
+// ─── TABS ────────────────────────────────────────────────────────────────────
+
+document.querySelectorAll('.nav-tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.nav-tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  document.getElementById('tab-'+t.dataset.tab).classList.add('active');
+  if (t.dataset.tab === 'monitoring') renderMon();
+}));
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+
+renderInv();
+renderSignOff();
+renderAudit();
+renderKS();
+renderDict();
+
+// Simulate slight PSI drift every 20s for realism
+setInterval(() => {
+  const idx = parseInt(document.getElementById('mon-sel')?.value || 0);
+  if (document.getElementById('tab-monitoring').classList.contains('active')) {
+    const d = MDATA[idx];
+    d.psi[11] = Math.min(+(d.psi[11]+.001).toFixed(4), .38);
+    renderMon();
+  }
+}, 20000);
+</script>
+</body>
+</html>
